@@ -1,0 +1,120 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            platform: linux
+            arch: x64
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            platform: linux
+            arch: arm64
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+            platform: darwin
+            arch: x64
+          - os: macos-14
+            target: aarch64-apple-darwin
+            platform: darwin
+            arch: arm64
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            platform: win32
+            arch: x64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.target }}
+      - name: Build
+        run: cargo build --release --workspace --target ${{ matrix.target }}
+      - name: Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="${{ matrix.target }}"
+          rel="target/$target/release"
+          out="dist/release"
+          mkdir -p "$out/node" "$out/python" "$out/cpp/include" "$out/cpp/lib"
+
+          case "$target" in
+            *windows*)
+              node_lib="$rel/irisp_embed_node.dll"
+              ffi_lib="$rel/irisp_embed.dll"
+              implib="$rel/irisp_embed.dll.lib"
+              ;;
+            *apple*)
+              node_lib="$rel/libirisp_embed_node.dylib"
+              ffi_lib="$rel/libirisp_embed.dylib"
+              ;;
+            *)
+              node_lib="$rel/libirisp_embed_node.so"
+              ffi_lib="$rel/libirisp_embed.so"
+              ;;
+          esac
+
+          cp "$node_lib" "$out/node/irisp_embed_node.${{ matrix.platform }}-${{ matrix.arch }}.node"
+          cp "$ffi_lib" "$out/cpp/lib/"
+          cp bindings/cpp/include/irisp_embed.h bindings/cpp/include/irisp_embed.hpp "$out/cpp/include/"
+          if [ -n "${implib:-}" ] && [ -f "$implib" ]; then
+            cp "$implib" "$out/cpp/lib/"
+          fi
+
+          mkdir -p bindings/python/irisp_embed/lib
+          cp "$ffi_lib" bindings/python/irisp_embed/lib/
+          python -m pip wheel --quiet bindings/python --no-deps -w "$out/python"
+
+          python - "$out/cpp" "$out/irisp-embed-cpp-$target.zip" <<'PY'
+          import pathlib
+          import sys
+          import zipfile
+
+          src, dst = pathlib.Path(sys.argv[1]), sys.argv[2]
+          with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as archive:
+              for path in sorted(src.rglob("*")):
+                  if path.is_file():
+                      archive.write(path, path.relative_to(src))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: irisp-embed-${{ matrix.target }}
+          path: |
+            dist/release/node/*.node
+            dist/release/python/*.whl
+            dist/release/*.zip
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true

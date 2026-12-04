@@ -1,0 +1,132 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Rust (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Check formatting
+        if: runner.os == 'Linux'
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --workspace
+
+  node:
+    name: Node (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python: python3
+          - os: macos-latest
+            python: python3
+          - os: windows-latest
+            python: python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: node-${{ matrix.os }}
+      - name: Build native addon
+        working-directory: bindings/node
+        run: node scripts/build.mjs
+      - name: Test
+        working-directory: bindings/node
+        env:
+          PYTHON: ${{ matrix.python }}
+        run: node --test __test__/agent.test.mjs
+
+  python:
+    name: Python (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python: python3
+          - os: macos-latest
+            python: python3
+          - os: windows-latest
+            python: python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: python-${{ matrix.os }}
+      - name: Build shared library
+        run: cargo build --release -p irisp-embed-ffi
+      - name: Stage library
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$(uname -s)" in
+            Darwin) lib=libirisp_embed.dylib ;;
+            MINGW*|MSYS*|CYGWIN*) lib=irisp_embed.dll ;;
+            *) lib=libirisp_embed.so ;;
+          esac
+          mkdir -p bindings/python/irisp_embed/lib
+          cp "target/release/$lib" bindings/python/irisp_embed/lib/
+      - name: Test
+        shell: bash
+        env:
+          PYTHONPATH: bindings/python
+        run: |
+          set -euo pipefail
+          ${{ matrix.python }} -m pip install --quiet pytest
+          ${{ matrix.python }} -m pytest bindings/python/tests -q
+
+  cpp:
+    name: C++ (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: cpp-${{ matrix.os }}
+      - name: Build shared library
+        run: cargo build --release -p irisp-embed-ffi
+      - name: Configure
+        run: cmake -S bindings/cpp -B build/cpp -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build/cpp --config Release
+      - name: Test
+        run: ctest --test-dir build/cpp -C Release --output-on-failure
