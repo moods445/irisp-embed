@@ -1,0 +1,14 @@
+[package]
+name = "irisp-embed-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "C ABI for irisp-embed (cdylib + staticlib)"
+
+[lib]
+name = "irisp_embed"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+irisp-embed-core = { path = "../irisp-embed-core" }
+serde_json.workspace = true

@@ -1,0 +1,22 @@
+target/
+dist/
+*.whl
+*.tgz
+*.node
+__pycache__/
+.pytest_cache/
+*.egg-info/
+bindings/python/irisp_embed/lib/
+node_modules/
+build/
+bindings/cpp/build/
+.python-version
+
+# 内部缺陷记录，不随公开仓库发布
+bugs/
+
+# 本地环境与编辑器
+.venv/
+venv/
+*.log
+.DS_Store

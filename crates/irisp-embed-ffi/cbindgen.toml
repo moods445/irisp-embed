@@ -1,0 +1,20 @@
+language = "C"
+include_guard = "IRISP_EMBED_H"
+header = "/* irisp-embed C ABI. Regenerate with: cbindgen --config cbindgen.toml --crate irisp-embed-ffi --output ../bindings/cpp/include/irisp_embed.h */"
+pragma_once = false
+documentation = true
+documentation_style = "c99"
+usize_is_size_t = true
+no_includes = false
+sys_includes = ["stdint.h"]
+
+[export]
+prefix = "IRISP_"
+include = ["IrEventCb", "IrToolFn", "IrApprovalFn"]
+
+[fn]
+rename_args = "snake_case"
+must_use = "IRISP_MUST_USE"
+
+[defines]
+"feature = win32" = "_WIN32"

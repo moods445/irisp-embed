@@ -1,0 +1,28 @@
+{
+  "name": "@irisp/embed",
+  "version": "0.1.0",
+  "description": "Embeddable AI agent: streaming, host tools, builtin tools and MCP",
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "irisp_embed_node.*.node",
+    "scripts/build.mjs"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test __test__/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

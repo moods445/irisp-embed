@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "irisp-embed"
+version = "0.1.0"
+description = "Embeddable AI agent: OpenAI-compatible streaming, host tools, builtin tools and MCP"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+keywords = ["agent", "llm", "embedding", "mcp"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Rust",
+  "Operating System :: OS Independent",
+]
+
+[tool.setuptools]
+packages = ["irisp_embed"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+irisp_embed = ["lib/*", "py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

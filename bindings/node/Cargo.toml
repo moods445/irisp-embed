@@ -1,0 +1,18 @@
+[package]
+name = "irisp-embed-node"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Node.js binding for irisp-embed (napi-rs)"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+irisp-embed-core = { path = "../../crates/irisp-embed-core" }
+napi = { version = "3", default-features = false, features = ["napi4"] }
+napi-derive = "3"
+serde_json.workspace = true
+
+[build-dependencies]
+napi-build = "2"

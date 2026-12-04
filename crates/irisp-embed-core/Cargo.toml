@@ -1,0 +1,22 @@
+[package]
+name = "irisp-embed-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Embeddable AI agent core: OpenAI-compatible streaming, host tools, builtin tools, MCP client"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+reqwest.workspace = true
+futures-util.workspace = true
+async-trait.workspace = true
+jsonschema.workspace = true
+glob.workspace = true
+walkdir.workspace = true
+regex.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time", "process", "io-util"] }
