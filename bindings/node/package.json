@@ -1,6 +1,6 @@
 {
   "name": "@irisp/embed",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Embeddable AI agent: streaming, host tools, builtin tools and MCP",
   "type": "module",
   "main": "./index.js",
@@ -13,10 +13,21 @@
   },
   "files": [
     "index.js",
-    "index.d.ts",
-    "irisp_embed_node.*.node",
-    "scripts/build.mjs"
+    "index.d.ts"
   ],
+  "optionalDependencies": {
+    "@irisp/embed-linux-x64": "0.1.1",
+    "@irisp/embed-linux-arm64": "0.1.1",
+    "@irisp/embed-darwin-x64": "0.1.1",
+    "@irisp/embed-darwin-arm64": "0.1.1",
+    "@irisp/embed-win32-x64": "0.1.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moods445/irisp-embed.git",
+    "directory": "bindings/node"
+  },
+  "homepage": "https://github.com/moods445/irisp-embed",
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test __test__/*.test.mjs"

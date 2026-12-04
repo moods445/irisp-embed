@@ -15,6 +15,15 @@ const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
 
 function loadNative() {
+  const platformPackage = `@irisp/embed-${process.platform}-${process.arch}`;
+  try {
+    return require(platformPackage);
+  } catch (error) {
+    // A missing platform package is expected when working from a source
+    // checkout; any other failure (e.g. a broken binary) must not be hidden.
+    if (error?.code !== 'MODULE_NOT_FOUND') throw error;
+  }
+
   const names = [
     `irisp_embed_node.${process.platform}-${process.arch}.node`,
     'irisp_embed_node.node',
@@ -33,7 +42,7 @@ function loadNative() {
     }
   }
   throw new Error(
-    `irisp_embed native addon not found. Run "npm run build" in bindings/node. ${problems.join('; ')}`,
+    `irisp_embed native addon not found. Install ${platformPackage} or run "npm run build" in bindings/node. ${problems.join('; ')}`,
   );
 }
 
